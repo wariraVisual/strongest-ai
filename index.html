@@ -8851,15 +8851,22 @@ return obj + "の詳しい作り方はまだ覚えていないけど、基本の
 return obj + "を作るのは、まだ練習中です。いま作れるのは、ゲーム・物語・歌・絵・手紙です。「楽しいゲームを作って」のように言ってみてね。";
 }
 if(/^(作って|つくって|描いて|書いて)[。！]?$/.test(t)) return "何を作りましょう？ゲーム、物語、歌、絵が作れます。「楽しいゲームを作って」のように言ってね。";
-/* 会話メモリ：さっき言われたことを思い出して答える */
-if(state.mem && state.mem.who && /誰と/.test(t) && /(した|やった|遊んだ|行った|思う|だった)/.test(t)){
-return state.mem.who + "とだよ。さっき「" + (state.mem.raw || "") + "」って言ってたよ。";
+/* 会話メモリ：思い出す公式（質問の形→メモリの欄、の対応表で一括回答） */
+const QA_TABLE = [
+{ re: /誰と/, role: "who", fmt: v => v + "とだよ" },
+{ re: /どこで/, role: "where", fmt: v => v + "でやったよ" },
+{ re: /何を(買|食|見|読|作|描|書|聞|飲|着|使|撮)/, role: "obj", fmt: v => v + "だよ" },
+{ re: /(さっき|この前|前).*(何の|どんな)/, need: /(話|スポーツ|こと)/, role: "what", fmt: v => v + "の話だよ" },
+{ re: /何(をした|したの|があった|するの)/, role: "what", fmt: v => v + "だよ" },
+{ re: /何が好き/, role: "like", fmt: v => v + "だよ" },
+{ re: /いつ/, role: "when", fmt: v => v + "だよ" }
+];
+if(state.mem && /[？?]|っけ|と思う|誰と|どこで|何を|何が|何の|の[。]?$|か[。]?$/.test(t)){
+for(const q of QA_TABLE){
+if(q.re.test(t) && (!q.need || q.need.test(t)) && state.mem[q.role]){
+return q.fmt(state.mem[q.role]) + "。さっき「" + (state.mem.raw || "") + "」って言ってたよ。";
 }
-if(state.mem && state.mem.what && /(さっき|この前|前).*(何の|どんな)/.test(t) && /(話|スポーツ|こと)/.test(t)){
-return state.mem.what + "の話だよ。さっき言ってたよね。";
 }
-if(state.mem && state.mem.where && /どこで(やった|した|遊んだ|あった|行った)/.test(t)){
-return state.mem.where + "でやったよ。さっき言ってたよね。";
 }
 /* 話し方の指定（覚えて以後の生成に効かせる） */
 if(/タメ口|ため口|敬語やめて|敬語なし|敬語いらない|フランクに|気楽に話|くだけた話し方/.test(t) && !/とは|って何|の意味/.test(t)){
@@ -8895,7 +8902,26 @@ return genRespond(input, t, ctx);
 /* ---------- アイデア（最初は空。必要になったら自動で作って貯める） ---------- */
 /* ---------- 会話メモリ：言われたこと（誰と・どこで・何をした）を覚える ---------- */
 const EP_ACTIVITIES = ["サッカー","野球","テニス","バスケ","バスケットボール","水泳","勉強","読書","料理","買い物","散歩","ゲーム","釣り","キャンプ","映画","音楽","ダンス","ランニング","登山","スキー","スケート","バドミントン","バレーボール","卓球","ゴルフ","工作","写真","旅行","ドライブ","カラオケ","将棋","チェス","ピアノ","ギター"];
-const EP_PLACES = ["公園","学校","海","川","山","家","店","駅","図書館","プール","庭","森","湖","部屋","教室","グラウンド","体育館","温泉","市場","港","島","城","橋","動物園","水族館","映画館","美術館","博物館","神社","お寺","空港","牧場","畑","浜辺"];
+/* ---------- 会話メモリ（公式方式）：覚える公式＝抽出表を1周、思い出す公式＝質問表を引く ---------- */
+const MEM_STOP = /^(私|僕|俺|今日|明日|昨日|これ|それ|あれ|ここ|そこ|あそこ|みんな|自分|家族|友達|友だち|今|ため|よう|こと|もの)$/;
+const MEM_RULES = [
+{ role: "who", re: /(?:友達の|友だちの|友人の)([一-龠ァ-ヶー]{1,8})と/ },
+{ role: "who", re: /([一-龠ァ-ヶー]{1,8})と一緒に/ },
+{ role: "who", re: /([一-龠ァ-ヶー]{1,8})と(?=[一-龠ァ-ヶー]{0,10}?(?:で|を))/ },
+{ role: "where", re: /([一-龠ァ-ヶー]{1,8})で/ },
+{ role: "where", re: /([一-龠ァ-ヶー]{1,8})に(?:行|来|帰|着)/ },
+{ role: "what", re: /([一-龠ァ-ヶー]{1,8})を(?:した|やった|する)/ },
+{ role: "obj", re: /([一-龠ァ-ヶー]{1,8})を(?=[一-龠ァ-ヶー]{0,8}?(?:買|食|見|読|描|書|聞|飲|着|使|撮))/ },
+{ role: "when", re: /(おととい|昨日|今日|明日|明後日|さっき|この前|先週|今週|来週|今朝|今夜)/ },
+{ role: "like", re: /([一-龠ァ-ヶー]{1,8})が(?:大)?好き/ }
+];
+function memValid(role, v){
+if(!v) return false;
+if(role !== "when" && MEM_STOP.test(v)) return false;
+if(role === "who"){ const e = morphDict().map.get(v); if(e && ["食べ物","物","動物","場所","自然"].includes(e.cls || "")) return false; }
+if(role === "where" && /^(食|読|見|買|作|行|来|帰|遊|泳|走|会|寝|起|働)/.test(v)) return false;
+return true;
+}
 function extractEpisode(input){
 if(!state.mem) state.mem = {};
 const m = state.mem;
@@ -8903,10 +8929,11 @@ m.fresh = false;
 const t = String(input || "").replace(/\s+/g, "");
 if(/[？?]/.test(t) || /っけ/.test(t)) return;
 let changed = false;
-const whoM = t.match(/(?:友達の|友だちの|友人の)([一-龠ァ-ヶー]{1,8})と/) || t.match(/([一-龠ァ-ヶー]{2,8})と(?:一緒に|遊|話|行|食べ|買い物|勉強|散歩|ゲーム|映画|サッカー|野球)/);
-if(whoM && !/^(私|今日|明日|昨日|これ|それ|あれ|みんな|家族|先生|友達|友だち)$/.test(whoM[1])){ if(m.who !== whoM[1]){ m.who = whoM[1]; changed = true; } }
-for(const p of EP_PLACES){ if(t.includes(p + "で") || t.includes(p + "に")){ if(m.where !== p){ m.where = p; changed = true; } break; } }
-for(const a of EP_ACTIVITIES){ if(t.includes(a)){ if(m.what !== a){ m.what = a; changed = true; } break; } }
+for(const rule of MEM_RULES){
+const mm = t.match(rule.re);
+if(mm && memValid(rule.role, mm[1]) && m[rule.role] !== mm[1]){ m[rule.role] = mm[1]; changed = true; }
+}
+if(!m.what){ for(const a of EP_ACTIVITIES){ if(t.includes(a)){ m.what = a; changed = true; break; } } }
 if(changed){ m.raw = String(input).slice(0, 60); m.fresh = true; }
 }
 function ideasList(){ if(!Array.isArray(state.ideas)) state.ideas = []; return state.ideas; }
