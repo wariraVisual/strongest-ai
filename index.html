@@ -6151,7 +6151,7 @@ const DICT = {
 
 /* ---------- 状態 ---------- */
 const LS_KEY = "muse_strongest_ai_v1";
-let state = { history:[], learned:[], ideas:[], style:"normal", customQA:{}, memory:{}, profile:{name:""}, turns:0, learn:true, typeFx:true, engine:"neural", chats:{ main:{title:"メインチャット", history:[]} }, currentChat:"main" }; state.chats.main.history = state.history;
+let state = { history:[], learned:[], ideas:[], mem:{}, style:"normal", customQA:{}, memory:{}, profile:{name:""}, turns:0, learn:true, typeFx:true, engine:"neural", chats:{ main:{title:"メインチャット", history:[]} }, currentChat:"main" }; state.chats.main.history = state.history;
 function loadState(){
 try{
 const raw = (typeof localStorage!=="undefined") && localStorage.getItem(LS_KEY);
@@ -7459,6 +7459,8 @@ return out.trim();
 }
 function neuSane(s){
 if(!s || s.length < 8 || s.length > 140) return false;
+if(!/^[ぁ-んァ-ヶ一-龠a-zA-Z0-9]/.test(s)) return false;
+if(/「」|『』/.test(s)) return false;
 if(!/[。！？]$/.test(s)) return false;
 const grams = {};
 for(let i = 0; i + 4 <= s.length; i++){ const g = s.slice(i, i + 4); grams[g] = (grams[g] || 0) + 1; if(grams[g] >= 3) return false; }
@@ -7521,9 +7523,10 @@ const ctxTopic = (ctx.keywords || []).find(k=>validK(k) && k !== fr.topic) || (c
 let lastUserTopic = null;
 for(let i = state.history.length - 1; i >= 0; i--){ const h = state.history[i]; if(h && h.who === "user" && h.text !== input){ const lt = genCleanTopic(parseFrame(h.text, h.text).topic); if(lt){ lastUserTopic = lt; break; } } }
 const desireShift = /(行きたい|見たい|食べたい|ほしい|欲しい|なりたい)/.test(t) && !!fr.topic && fr.topic !== d.topic;
+const prefShift = !!fr.topic && fr.topic !== d.topic && /(好き|大好き|嫌い|苦手)/.test(t);
 if(!topic) topic = d.topic || lastUserTopic || ctxTopic;
 const hasAnsMarker = /楽し|嬉しい|良かった|面白|美味しかっ|すご|かわい|大変|残念|うん|はい|ううん|いいえ|ない|ことある|ことない|好き|嫌い|行きたい|見たい|食べたい|ゴール|勝った|できた|成功/.test(t);
-if(pend && !topicShift && !desireShift && t.length <= 24 && !isQ && (hasAnsMarker || t.length <= 8) && !/かな[。]?$|かしら/.test(t)) topic = d.topic || lastUserTopic || ctxTopic || topic;
+if(pend && !topicShift && !desireShift && !prefShift && t.length <= 24 && !isQ && (hasAnsMarker || t.length <= 8) && !/かな[。]?$|かしら/.test(t)) topic = d.topic || lastUserTopic || ctxTopic || topic;
 if(!topic || (!KNOWLEDGE[topic] && !morphDict().map.has(topic))){
 let scanT = null;
 for(const [k, e] of morphDict().map){ if(k.length >= 2 && t.includes(k) && validK(k) && (!scanT || k.length > scanT.length)) scanT = k; }
@@ -7631,7 +7634,7 @@ const isPref = /好き|大好き/.test(t) && !/嫌い|苦手/.test(t);
 const isNegPref = /嫌い|苦手/.test(t);
 const isWish = /(たい|ほしい|欲しい)(な|ね|よ|です)?[。！]?$/.test(t) || /(行きたい|見たい|食べたい|入りたい|ほしい|欲しい|なりたい)/.test(t);
 const hasEvent = /(行った|見た|食べた|買った|作った|やった|できた|した|してた|していた|借りた|遊んだ|泳いだ|読んだ|聞いた|言った|話した|取った|勝った|決めた|会った|来た|帰った|起きた|寝た|働いた|勉強した|練習した|描いた|書いた|歌った|走った|登った|釣った|拾った|もらった|あげた|勝てた|負けた|決めたんだ|だった)/.test(t);
-const Q1 = () => nextAspectQ(d, topic, cls, isPref ? ["reason","detail","future"] : tense === "future" ? ["expect","godetail","companion"] : hasEvent ? ["impression","detail","companion","future"] : ["detail","experience","future","companion"], tense);
+const Q1 = () => nextAspectQ(d, topic, cls, isPref ? ["reason","detail"] : tense === "future" ? ["expect","godetail","companion"] : hasEvent ? ["impression","detail","companion","future"] : ["detail","experience","future","companion"], tense);
 const cands = [];
 if(pol === "neg" && tense !== "future"){
 cands.push({ text: join(join(cb, "それは大変だったね。"), "", "何があったの？"), fit: true });
@@ -7649,6 +7652,10 @@ cands.push({ text: join("そうだね。", "", topic + "は好き？"), ask: tru
 } else if(/かな[。]?$|かしら/.test(t) && F){
 cands.push({ text: join("そうだね。", F, ""), fact: true, fit: true });
 } else {
+if(state.mem && state.mem.fresh && state.mem.what === topic){
+const ep = state.mem;
+cands.push({ text: join(react(), (ep.where ? ep.where + "で" : "") + (ep.who ? ep.who + "と" : "") + topic + "か、いいね。", tense === "past" ? "どうだった？" : "楽しみだね。"), fit: true, ask: true });
+}
 const Q = Q1();
 cands.push({ text: join(join(cb, react()), F, Q), fact: !!F, ask: true });
 cands.push({ text: join(join(cb, react()), F), fact: !!F });
@@ -7908,6 +7915,7 @@ const input = String(rawInput||"").trim();
 if(!input) return "何か入力してみてください。計算、質問、遊び、何でも大丈夫です。";
 const t = input.replace(/\s+/g,"");
 state.turns++;
+extractEpisode(input);
 const briefM = input.match(/^(短く答えて|一言で答えて|簡潔に答えて|短く|一言で)[：:、]?\s*(.+)$/);
 if(briefM && briefM[2]){ const innerAns = respond(briefM[2]); const f1 = innerAns.split("。")[0]; return (f1 ? f1 + "。" : innerAns).slice(0, 90); }
 /* 文章の一括学習：「学習：〜」または長い文章の貼り付け */
@@ -8843,6 +8851,16 @@ return obj + "の詳しい作り方はまだ覚えていないけど、基本の
 return obj + "を作るのは、まだ練習中です。いま作れるのは、ゲーム・物語・歌・絵・手紙です。「楽しいゲームを作って」のように言ってみてね。";
 }
 if(/^(作って|つくって|描いて|書いて)[。！]?$/.test(t)) return "何を作りましょう？ゲーム、物語、歌、絵が作れます。「楽しいゲームを作って」のように言ってね。";
+/* 会話メモリ：さっき言われたことを思い出して答える */
+if(state.mem && state.mem.who && /誰と/.test(t) && /(した|やった|遊んだ|行った|思う|だった)/.test(t)){
+return state.mem.who + "とだよ。さっき「" + (state.mem.raw || "") + "」って言ってたよ。";
+}
+if(state.mem && state.mem.what && /(さっき|この前|前).*(何の|どんな)/.test(t) && /(話|スポーツ|こと)/.test(t)){
+return state.mem.what + "の話だよ。さっき言ってたよね。";
+}
+if(state.mem && state.mem.where && /どこで(やった|した|遊んだ|あった|行った)/.test(t)){
+return state.mem.where + "でやったよ。さっき言ってたよね。";
+}
 /* 話し方の指定（覚えて以後の生成に効かせる） */
 if(/タメ口|ため口|敬語やめて|敬語なし|敬語いらない|フランクに|気楽に話|くだけた話し方/.test(t) && !/とは|って何|の意味/.test(t)){
 state.style = "casual"; saveState();
@@ -8875,6 +8893,22 @@ return genRespond(input, t, ctx);
 
 
 /* ---------- アイデア（最初は空。必要になったら自動で作って貯める） ---------- */
+/* ---------- 会話メモリ：言われたこと（誰と・どこで・何をした）を覚える ---------- */
+const EP_ACTIVITIES = ["サッカー","野球","テニス","バスケ","バスケットボール","水泳","勉強","読書","料理","買い物","散歩","ゲーム","釣り","キャンプ","映画","音楽","ダンス","ランニング","登山","スキー","スケート","バドミントン","バレーボール","卓球","ゴルフ","工作","写真","旅行","ドライブ","カラオケ","将棋","チェス","ピアノ","ギター"];
+const EP_PLACES = ["公園","学校","海","川","山","家","店","駅","図書館","プール","庭","森","湖","部屋","教室","グラウンド","体育館","温泉","市場","港","島","城","橋","動物園","水族館","映画館","美術館","博物館","神社","お寺","空港","牧場","畑","浜辺"];
+function extractEpisode(input){
+if(!state.mem) state.mem = {};
+const m = state.mem;
+m.fresh = false;
+const t = String(input || "").replace(/\s+/g, "");
+if(/[？?]/.test(t) || /っけ/.test(t)) return;
+let changed = false;
+const whoM = t.match(/(?:友達の|友だちの|友人の)([一-龠ァ-ヶー]{1,8})と/) || t.match(/([一-龠ァ-ヶー]{2,8})と(?:一緒に|遊|話|行|食べ|買い物|勉強|散歩|ゲーム|映画|サッカー|野球)/);
+if(whoM && !/^(私|今日|明日|昨日|これ|それ|あれ|みんな|家族|先生|友達|友だち)$/.test(whoM[1])){ if(m.who !== whoM[1]){ m.who = whoM[1]; changed = true; } }
+for(const p of EP_PLACES){ if(t.includes(p + "で") || t.includes(p + "に")){ if(m.where !== p){ m.where = p; changed = true; } break; } }
+for(const a of EP_ACTIVITIES){ if(t.includes(a)){ if(m.what !== a){ m.what = a; changed = true; } break; } }
+if(changed){ m.raw = String(input).slice(0, 60); m.fresh = true; }
+}
 function ideasList(){ if(!Array.isArray(state.ideas)) state.ideas = []; return state.ideas; }
 function ideaPlanText(){
 return "進め方です。\n1) まず一番小さい形で試します（10分で形にする）。\n2) うまくいった所と詰まった所をメモします。\n3) 詰まった所は私に聞いてください。一緒に直します。";
