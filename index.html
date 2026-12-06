@@ -1668,7 +1668,7 @@ const karaM = t.match(/から(.{1,8}?)まで/);
 const focus = karaM ? (nouns.find(w=>karaM[1].includes(w)) || null) : null;
 const qtype = /なぜ|どうして|なんで|理由/.test(t) ? "reason" : /いつ|何時|何年|何月|何日/.test(t) ? "time" : /どこ|何処/.test(t) ? "place" : /誰|だれ|何者/.test(t) ? "person" : /どうやって|どうすれば|方法|やり方/.test(t) ? "how" : /いくつ|いくら|何人|何個|何歳|何回|何本|何枚|何匹|何頭|何羽|どれくらい|どのくらい/.test(t) ? "count" : /一番|最も|日本一|世界一/.test(t) ? "super" : "what";
 const sentiment = /好き|大好き|楽しい|嬉しい|美味しい|すごい|面白い|かわいい|良かった|最高|やった/.test(t) ? "pos" : /疲れた|悲しい|つらい|嫌|難しい|困った|残念|痛い/.test(t) ? "neg" : "neu";
-const isQ = /[？?]$|ですか|ますか|でしょうか|なぜ|どうして|なんで|いつ|どこ|誰|だれ|どうやって|どうすれば|いくつ|いくら|何人|何個|何歳|何回|とは|って何|一番|最も/.test(t);
+const isQ = /[？?]$|ですか|ますか|でしょうか|なぜ|どうして|なんで|いつ|どこ|誰|だれ|どうやって|どうすれば|いくつ|いくら|何人|何個|何歳|何回|とは|って何|一番|最も|(どれ|なに|なん|何|どっち)(だっけ|かな|か|の|だ)?[。]?$/.test(t);
 return { topic, nouns, words, attr: attrM ? attrM[1] : null, qtype, sentiment, isQ, focus };
 }
 function scoreFact(f, fr){
@@ -2821,6 +2821,46 @@ for(const [dre, dfn] of doubtTable){ if(dre.test(t)) return dfn(); }
 if(t.length <= 40 && ((/(?:明日|明後日|あした).*(?:雨|雪|晴れ|曇り)/.test(t) && /[？?]|かな|ますか|だろう/.test(t)) || /(?:晴れますか|晴れるかな|雨が降りますか|曇りますか|雪が降りますか)/.test(t))){
 return "天気は外部通信をしない仕様なので、先の空模様までは分かりません。窓の外の雲行きを見るのが一番正確です。傘が必要そうなら折りたたみ傘がおすすめです。";
 }
+/* ---------- 第49弾：自分のバージョン・今の状態を聞かれたら、実データで答える ---------- */
+if(/(?:バージョン|最新版|何版)/.test(t) && t.length <= 30 && !/(?:スマホ|iPhone|Android|Windows|パソコン|アプリ|ゲーム)/.test(t)){
+const proseN = (typeof PROSE !== "undefined" && Array.isArray(PROSE)) ? PROSE.length : 0;
+const knowN = Object.keys(KNOWLEDGE).length;
+const brain = (typeof TR_MODEL !== "undefined" && TR_MODEL) ? "文章を作る頭脳は、文字の並びを学習したTransformer" : "文章を作る頭脳は、学習文から学ぶ仕組み";
+return "私には「バージョン2.0」みたいな番号は付いていないんだ。今の私は、学習文" + proseN + "文と知識" + knowN + "件で動いていて、" + brain + "だよ。少しずつ改良され続けているから、これが今の最新版だよ。";
+}
+/* ---------- 第50弾：文脈を読む（訂正の取り込み・自分の事実・聞き返し・順位の続き） ---------- */
+if(!state.ufacts || typeof state.ufacts !== "object") state.ufacts = {};
+const ANIMALS = ["犬","猫","うさぎ","ウサギ","ハムスター","鳥","インコ","魚","金魚","亀","カメ","馬","牛","豚","ヤギ","ひよこ"];
+/* 飼っている動物の言及は事実として覚える（訂正でも上書きする） */
+for(const an of ANIMALS){ if(t.includes(an) && /飼っ|ペット/.test(t)) state.ufacts.pet = an; }
+const corrM = t.match(/([一-龠ァ-ヶー]+)(?:じゃなくて|ではなくて|じゃなく)([一-龠ァ-ヶー]+)/);
+if(corrM && /^(違う|ちがう|違います|そうじゃ)/.test(t)){
+const cy = corrM[2].replace(/(だよ|です|だ|だった).*$/, "");
+if(ANIMALS.includes(cy)){ state.ufacts.pet = cy; saveState(); return "ごめん、" + cy + "だね。覚え直したよ。"; }
+return "ごめん、" + cy + "だね。覚え直したよ。";
+}
+if(/(?:飼っている|飼ってる)(?:の|動物|ペット)?は(?:何|なに|なん)/.test(t) || /^ペットは(?:何|なに)/.test(t)){
+if(state.ufacts.pet) return state.ufacts.pet + "を飼っているって言ってたよ。";
+return "まだ聞いてないよ。何か飼っているの？";
+}
+/* 相手の出来事の詳細など、知りようがない質問は作り話をせず聞き返す */
+const askCtxTopic = (state.mem && state.mem.what) || "";
+if(/その後(?:どうした|はどう|どうなった|は)/.test(t)) return "その後は私には分からないよ。どうなったの？";
+if(/誰が勝った/.test(t)) return (askCtxTopic ? askCtxTopic + "の話、" : "") + "誰が勝ったの？私も気になる。教えて。";
+if(/誰が書いた/.test(t) && /(本|小説|物語)/.test(t)) return "その本の作者は、まだ聞いてないから分からないな。タイトルは分かる？";
+/* 順位の続き（「一番は？」のあとの「じゃあ2番目は？」） */
+const rankM = t.match(/^(?:じゃあ|では|それじゃあ|それでは)?\s*([23２３二三])番目/);
+if(rankM){
+const rankN = ({ "2":2, "２":2, "二":2, "3":3, "３":3, "三":3 })[rankM[1]] || 2;
+const RANK_TABLE = [
+{ key: /山/, label: "日本の高い山", items: [["富士山", "標高3,775m"], ["北岳", "標高3,193m"], ["奥穂高岳", "標高3,190m"]] },
+{ key: /川/, label: "日本の長い川", items: [["信濃川", "長さ367km"], ["利根川", "長さ322km"], ["石狩川", "長さ268km"]] },
+{ key: /湖/, label: "日本の大きな湖", items: [["琵琶湖", "面積約670km²"], ["霞ヶ浦", "面積約168km²"], ["サロマ湖", "面積約152km²"]] },
+];
+const rankHist = state.history.filter(h=>h.text).slice(-4).map(h=>h.text).join(" ");
+const rankG = RANK_TABLE.find(g=>g.key.test(rankHist) || rankHist.includes(g.items[0][0]));
+if(rankG && rankG.items[rankN - 1]) return rankG.label + "の" + rankN + "番目は" + rankG.items[rankN - 1][0] + "だよ。" + rankG.items[rankN - 1][1] + "。";
+}
 /* 文章の一括学習：「学習：〜」または長い文章の貼り付け */
 const studyM = input.match(/^学習[：:]\s*([\s\S]+)$/);
 if(studyM || (input.length >= 100 && splitSentences(input).length >= 4 && !/教えて：|覚えて：/.test(input))){
@@ -3496,7 +3536,7 @@ saveState();
 return "覚えました、" + nm + "さん。これからは名前で呼びますね。よろしくお願いします。";
 }
 }
-if(/私の名前|僕の名前|私の名前はなに|名前を覚えてる/.test(t)){
+if(/私の名前|僕の名前|私の名前はなに|名前を覚えてる|言った名前|教えた名前|さっき.*名前|名前は(?:何だっけ|なんだっけ|何だった)/.test(t)){
 return state.profile.name
 ? "もちろん覚えています。" + state.profile.name + "さんです。"
 : "まだ聞いていません。「私の名前は○○」と教えてくれたら覚えます。";
