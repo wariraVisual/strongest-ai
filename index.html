@@ -936,6 +936,15 @@ if(/^[ぁ-ん]+$/.test(w) && w.length<=2) continue;
 if(/^[0-9.]+$/.test(w)) continue;
 if(!out.includes(w)) out.push(w);
 }
+/* 語幹だけになったキーワードは、解析で得られる元の言葉に戻す（楽し→楽しい） */
+try{
+const surfaces = analyze(String(text||"")).filter(x=>(x.pos==="形容詞"||x.pos==="動詞") && x.w.length>=2).map(x=>x.w);
+for(let i=0;i<out.length;i++){
+const full = surfaces.filter(s=>s!==out[i] && s.startsWith(out[i])).sort((a,b)=>a.length-b.length)[0];
+if(full) out[i] = full;
+}
+for(let i=out.length-1;i>=0;i--){ if(out.indexOf(out[i])!==i) out.splice(i,1); }
+}catch(e){}
 return out;
 }
 function getContext(currentText){
@@ -3196,10 +3205,11 @@ const nk = naniM[1].replace(/^(その|この|あの)/,"");
 if(state.memory[nk]) return "覚えています。「" + nk + "」は「" + state.memory[nk] + "」です。";
 for(const k in state.memory){ if(k.includes(nk) || nk.includes(k)) return "覚えています。「" + k + "」は「" + state.memory[k] + "」です。"; }
 const pickDef = (arr)=>{ let b=null, bs=0; for(const x of arr){ if(!x.includes(nk)) continue; let sc=1; if(x.startsWith(nk)) sc+=3; if(x.includes(nk+"は")||x.includes(nk+"の")) sc+=2; if(x.includes("の"+nk+"です")||x.includes("の"+nk+"でした")) sc+=4; if(/(です|でした|である)。$/.test(x)) sc+=2; if(/言いました|答えました|思いました|教えて/.test(x)) sc-=3; if(sc>bs){ bs=sc; b=x; } } return b; };
+const frameDef = (s)=>{ if(s.startsWith(nk+"は") || s.includes("の"+nk+"です") || s.includes("の"+nk+"でした")) return s; return "「" + nk + "」は、知っている文に出てきた言葉です。その文では『" + s + "』と使われています。"; };
 const hitL = pickDef(state.learned);
-if(hitL) return hitL;
+if(hitL) return frameDef(hitL);
 const hitS = pickDef(SEED);
-if(hitS) return hitS;
+if(hitS) return frameDef(hitS);
 const waN = wordAnswer(nk);
 if(waN) return waN;
 }
