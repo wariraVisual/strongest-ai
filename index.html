@@ -2789,6 +2789,38 @@ if(briefM && briefM[2]){ const innerAns = respond(briefM[2]); const f1 = innerAn
 if(/^(?:あなたの|君の|きみの|お前の|あんたの|おまえの)?(?:お名前|名前)(?:は|って|を)?(?:何|なに|何て言うの|教えて)?[？?]?$/.test(t)){
 return "私はMuseです。名前を呼んでもらえると嬉しいです。あなたの名前も教えてください。";
 }
+/* ---------- 第48弾：疑問・確認の短い文（本当？／なんで？／大丈夫？など） ----------
+   知識を聞く「質問」ではなく、驚き・確認・聞き返しの「疑問」は、知識検索に回さず会話として返す。
+   「？」でも「?」でも同じ扱いにする（表で一括判定するのが公式方式）。 */
+if(/^[？?！!。、…\s]+$/.test(t)) return "ん？何か聞きたいことがある？";
+/* 疑問への返事も文脈から作る：直前の発言・話題・場所を拾って返す */
+const doubtPrev = state.history.filter(h=>h.text && h.text !== input);
+const doubtLastAi = [...doubtPrev].reverse().find(h=>h.who === "ai");
+const doubtLastUser = [...doubtPrev].reverse().find(h=>h.who === "user");
+const doubtTopicM = doubtLastUser ? doubtLastUser.text.match(/^(.+?)って(?:何|なに|どんな)/) : null;
+const doubtTopic = (doubtTopicM ? doubtTopicM[1] : "") || (state.mem && state.mem.what) || (doubtLastUser ? (extractKeywords(doubtLastUser.text)[0] || "") : "") || (doubtLastAi ? (extractKeywords(doubtLastAi.text)[0] || "") : "");
+const doubtWhere = (state.mem && state.mem.where) || "";
+const doubtAiHead = doubtLastAi ? String(doubtLastAi.text).split(/[。\n]/)[0].slice(0, 28) : "";
+const doubtTable = [
+[/^(?:えっ|え|あれ|それは|それって)?(?:本当|ほんと|マジ|本気|嘘|うそ)(?:に|なの|かな)?[？?]?$/, () => doubtAiHead ? "本当だよ。さっき言った通り、『" + doubtAiHead + "』だよ。" : pick(["本当だよ。", "うん、本当。間違いないよ。", "本当だよ。そうでなかったら、こんな言い方はしないよ。"])],
+[/^信じられる[？?]?$/, () => doubtAiHead ? "本当だよ。さっきの『" + doubtAiHead + "』の話、信じて大丈夫。" : "本当だよ。信じて大丈夫。"],
+[/^(?:なんで|どうして|なぜ)(?:なの|の|だよ)?[？?]?$/, () => doubtTopic ? "『" + doubtTopic + "』のことで『なんで』って思ったの？" : pick(["ん？どのことについて『なんで』って思ったの？", "何についてかな？もう少し教えてくれたら、一緒に考えるよ。"])],
+[/^どういうこと[？?]?$/, () => doubtAiHead ? "さっきの『" + doubtAiHead + "』の話だよ。どの部分が分からなかった？" : "どの部分が分からなかった？もう少し詳しく聞かせて。"],
+[/^大丈夫[？?]?$/, () => doubtTopic ? "『" + doubtTopic + "』の話？大丈夫だよ。" : "大丈夫だよ。心配してくれてありがとう。"],
+[/^(?:何|なに|なん)[？?]?$/, () => doubtAiHead ? "さっきの『" + doubtAiHead + "』のことだよ。何か気になった？" : pick(["ん？何のこと？", "何について聞きたいの？"])],
+[/^どこ[？?]?$/, () => doubtWhere ? "さっき話してた" + doubtWhere + "のこと？" : "どこって、何の場所のこと？"],
+[/^できる[？?]?$/, () => doubtTopic ? "『" + doubtTopic + "』に関することなら、任せて。何をやってほしいの？" : "できるよ。何をやってほしいの？"],
+[/^行ける[？?]?$/, () => doubtWhere ? doubtWhere + "なら行けるよ。他に行きたい場所はある？" : "行けるよ。どこに行きたいの？"],
+[/^(?:分かる|わかる)[？?]?$/, () => doubtTopic ? "『" + doubtTopic + "』のことなら分かるよ。" : "分かるよ。何のこと？"],
+[/^知ってる[？?]?$/, () => doubtTopic ? (KNOWLEDGE[doubtTopic] ? "『" + doubtTopic + "』なら知ってるよ。何が知りたい？" : "『" + doubtTopic + "』は詳しくないかも。何が知りたい？") : "内容によるよ。何のことについて？"],
+[/^聞いてる[？?]?$/, () => "聞いてるよ。続けて話して。"],
+];
+for(const [dre, dfn] of doubtTable){ if(dre.test(t)) return dfn(); }
+/* 先の天気の質問は、知識の断片ではなく正直に「分からない」と答える。
+   ただし短い質問文だけに限る（物語や複文の報告を飲み込まないため） */
+if(t.length <= 40 && ((/(?:明日|明後日|あした).*(?:雨|雪|晴れ|曇り)/.test(t) && /[？?]|かな|ますか|だろう/.test(t)) || /(?:晴れますか|晴れるかな|雨が降りますか|曇りますか|雪が降りますか)/.test(t))){
+return "天気は外部通信をしない仕様なので、先の空模様までは分かりません。窓の外の雲行きを見るのが一番正確です。傘が必要そうなら折りたたみ傘がおすすめです。";
+}
 /* 文章の一括学習：「学習：〜」または長い文章の貼り付け */
 const studyM = input.match(/^学習[：:]\s*([\s\S]+)$/);
 if(studyM || (input.length >= 100 && splitSentences(input).length >= 4 && !/教えて：|覚えて：/.test(input))){
