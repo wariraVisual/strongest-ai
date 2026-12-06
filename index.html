@@ -2161,7 +2161,7 @@ const idx = sample(stepIn(cur), 0.85);
 const ch = NEU.vocab[idx];
 if(ch === "\n") break;
 out += ch; cur = idx;
-if(ch === "。" && out.length >= 10) break;
+if(ch === "。"){ const ends = (out.match(/。/g) || []).length; if((out.length >= 10 && ends >= 2) || out.length >= 46) break; }
 }
 const cut = out.lastIndexOf("。");
 if(cut >= 8) out = out.slice(0, cut + 1);
@@ -2333,7 +2333,8 @@ for(let v = 0; v < V; v++){ r -= p[v]; if(r <= 0){ pick = v; break; } }
 const ch = TR.vocab[pick];
 if(ch === "\n") break;
 out += ch; ids.push(pick);
-if(ch === "。" && out.length >= 10) break;
+/* 第47弾：1文で止めず、原則2文まで続ける（本物のAIの返事らしく、内容を膨らませる）。長い1文ならそこで止める */
+if(ch === "。"){ const ends = (out.match(/。/g) || []).length; if((out.length >= 10 && ends >= 2) || out.length >= 46) break; }
 }
 const cut = out.lastIndexOf("。");
 if(cut >= 8) out = out.slice(0, cut + 1);
@@ -2478,8 +2479,15 @@ return pol === "neg" ? join(react(), "何があったの？") : join(react(), "�
 if(state.engine === "neural" && !isQ && !pureReaction && !pend && pol !== "neg" && t.length >= 4){
 neuEnsure(); trEnsure();
 if(NEU.ready || TR.ready){
-const nt = neuGenerateBest(input, 70);
-if(nt && neuSane(nt) && !input.includes(nt)){ LAST_ENGINE = "neural"; return pol === "neg" ? join("そっか。", nt) : nt; }
+/* 第47弾：種文に直前のやり取りも入れて、話の続きとして生成する（単発の入力だけだと話題が飛びやすい） */
+let seedCtx = input;
+const pastTurns = state.history.filter(h=>h.text && h.text !== input).slice(-3).map(h=>String(h.text).replace(/\n/g, " ")).join("\n");
+if(pastTurns) seedCtx = pastTurns + "\n" + input;
+const nt = neuGenerateBest(seedCtx, 110);
+/* 第47弾：生成文が入力の言葉と無関係なら採用しない（話題に答える応答を優先し、 prose の地の文で流さない） */
+const ntKws = extractKeywords(input).filter(k=>k.length >= 2);
+const ntRelevant = !!nt && (ntKws.some(k=>nt.includes(k)) || neuScore(nt, seedCtx) >= 0.92);
+if(nt && ntRelevant && neuSane(nt) && !input.includes(nt)){ LAST_ENGINE = "neural"; return pol === "neg" ? join("そっか。", nt) : nt; }
 }
 }
 /* --- 6) 報告・一般文：候補を生成して採点 --- */
