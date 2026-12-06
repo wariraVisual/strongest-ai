@@ -2185,6 +2185,30 @@ for(let i = 0; i + 3 <= s.length; i++){ tot++; if(tri.has(s.slice(i, i + 3))) hi
 if(tot > 0 && hit / tot < 0.6) return false;
 return true;
 }
+/* ============ 第46弾：複数候補から最良の文を選ぶ（ベスト・オブ・N生成） ============
+   1回生成してダメなら弾く方式をやめ、複数生成して採点し、最良の1文を返す。
+   物差しは1つ：学習文との統計的一致（3文字連なり）＋入力の言葉との関連＋自然な長さ。 */
+function neuScore(s, seedText){
+if(!neuSane(s)) return -1;
+const tri = triSet(); let hit = 0, tot = 0;
+for(let i = 0; i + 3 <= s.length; i++){ tot++; if(tri.has(s.slice(i, i + 3))) hit++; }
+let sc = tot ? hit / tot : 0;
+const kws = extractKeywords(seedText || "").filter(k=>k.length >= 2);
+for(const k of kws){ if(s.includes(k)) sc += 0.12; }
+if(s.length >= 20 && s.length <= 60) sc += 0.05; else if(s.length < 12) sc -= 0.05;
+return sc;
+}
+function neuGenerateBest(seedText, maxLen){
+let best = "", bs = -1;
+for(let i = 0; i < 3; i++){
+const c = neuGenerate(seedText, maxLen);
+if(!c || c === best) continue;
+const sc = neuScore(c, seedText);
+if(sc > bs){ bs = sc; best = c; }
+if(bs >= 0.97) break;
+}
+return bs >= 0 ? best : "";
+}
 function neuAutoTrain(){
 /* 第43弾：ブラウザ内での追加学習はOFF。Transformerの学習済み重みを配布する方式に変更したため、
    ここでは重みの読み込みだけを行う（旧RNNの自動学習ループは停止）。 */
@@ -2454,7 +2478,7 @@ return pol === "neg" ? join(react(), "何があったの？") : join(react(), "�
 if(state.engine === "neural" && !isQ && !pureReaction && !pend && pol !== "neg" && t.length >= 4){
 neuEnsure(); trEnsure();
 if(NEU.ready || TR.ready){
-const nt = neuGenerate(input, 70);
+const nt = neuGenerateBest(input, 70);
 if(nt && neuSane(nt) && !input.includes(nt)){ LAST_ENGINE = "neural"; return pol === "neg" ? join("そっか。", nt) : nt; }
 }
 }
@@ -3487,11 +3511,12 @@ const d = new Date();
 return "今は" + d.getHours() + "時" + String(d.getMinutes()).padStart(2,"0") + "分です。";
 }
 
-/* 計算（日本語の問いかけから式を抜く） */
-const calcQ = input.match(/([0-9０-９\.\+\-\×÷\*\/\(\)（）,%π\s]+)\s*(?:は|って)?[？?＝=]?\s*$/);
-const hasOperator = /[\+\-\×÷\*\/]/.test(input) || /の[0-9０-９.]+%/.test(input);
-if(hasOperator && /[0-9０-９]/.test(input)){
-const cand = (input.match(/[0-9０-９\.\+\-\×÷\*\/\(\)（）,%π\s]+(?:の[0-9０-９.]+%)?/)||[])[0];
+/* 計算（日本語の問いかけから式を抜く）：言葉の演算子は先に記号へ直し、共通の式処理に渡す */
+const calcInput = input.replace(/([0-9０-９])\s*(?:かける|掛ける)\s*/g, "$1×").replace(/([0-9０-９])\s*(?:わる|割る)\s*/g, "$1÷").replace(/([0-9０-９])\s*(?:たす|足す|プラス)\s*/g, "$1+").replace(/([0-9０-９])\s*(?:ひく|引く|マイナス)\s*/g, "$1-");
+const calcQ = calcInput.match(/([0-9０-９\.\+\-\×÷\*\/\(\)（）,%π\s]+)\s*(?:は|って)?[？?＝=]?\s*$/);
+const hasOperator = /[\+\-\×÷\*\/]/.test(calcInput) || /の[0-9０-９.]+%/.test(calcInput);
+if(hasOperator && /[0-9０-９]/.test(calcInput)){
+const cand = (calcInput.match(/[0-9０-９\.\+\-\×÷\*\/\(\)（）,%π\s]+(?:の[0-9０-９.]+%)?/)||[])[0];
 if(cand){
 const r = calcExpr(cand.replace(/[は？?＝=]\s*$/,""));
 if(r) return "計算しました。\n" + String(r.expr).trim() + " ＝ " + fmtNum(r.value) + " です。";
