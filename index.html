@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Muse</title>
+<title>テスト中AI</title>
 <style>
 :root{
 --bg:#faf6f1; --panel:#ffffff; --ink:#221d18; --sub:#7a6f63;
@@ -107,7 +107,7 @@ padding:11px 14px; font-size:14px; cursor:pointer; margin-bottom:8px; font-famil
 #drawer p{font-size:12.5px; color:var(--sub); line-height:1.8}
 @media (max-width:560px){.msg{max-width:88%}.badge{display:none}}
 
-  /* ===== Muse web風レイアウト ===== */
+  /* ===== テスト中AI web風レイアウト ===== */
   body{flex-direction:row}
   #rail{width:60px; flex:none; background:#fff; border-right:1px solid var(--line);
     display:flex; flex-direction:column; align-items:center; padding:10px 0; gap:4px; z-index:6}
@@ -216,7 +216,7 @@ padding:11px 14px; font-size:14px; cursor:pointer; margin-bottom:8px; font-famil
   <div id="statusBtn" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0">
     <div class="avatar">✦</div>
     <div class="title">
-      <b>Muse</b>
+      <b>テスト中AI</b>
       <small id="chatSub">メインチャット ・ オンライン</small>
     </div>
   </div>
@@ -234,8 +234,8 @@ padding:11px 14px; font-size:14px; cursor:pointer; margin-bottom:8px; font-famil
   <div class="wrap" id="wrap">
     <div class="hero" id="hero">
       <div class="big">✦</div>
-      <h1>こんにちは、私はMuseです</h1>
-      <p>Built around your whole life ― あなたの毎日をまるごと支える、パーソナルAIエージェント。<br>
+      <h1>こんにちは、私はテスト中AIです</h1>
+      <p>けーが作っている、テスト中の会話AIです。<br>
       計算・知識・遊びに加えて、左の💡からは「けー専用アイデア」も出せます。</p>
     </div>
   </div>
@@ -266,7 +266,7 @@ padding:11px 14px; font-size:14px; cursor:pointer; margin-bottom:8px; font-famil
 <section id="view-search" class="view hidden">
   <div class="vwrap">
     <h2>🔍 検索</h2>
-    <p class="lead">このAIとの会話履歴を検索します（本物のMuseのクイック検索風）。</p>
+    <p class="lead">このAIとの会話履歴を検索します。</p>
     <input id="searchBox" placeholder="会話を検索…">
     <div id="searchResults"></div>
   </div>
@@ -308,7 +308,7 @@ padding:11px 14px; font-size:14px; cursor:pointer; margin-bottom:8px; font-famil
 <section id="view-draw" class="view hidden">
   <div class="vwrap">
     <h2>🎨 お絵描き</h2>
-    <p class="lead">マウスや指で描けます。Museが道具を自分で作る、という本物のコンセプト風の道具です。</p>
+    <p class="lead">マウスや指で描けます。AIが道具を自分で作る、というコンセプトの道具です。</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" id="palette"></div>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
       <label style="font-size:13px">太さ <input type="range" id="brushSize" min="1" max="30" value="4"></label>
@@ -374,7 +374,7 @@ padding:11px 14px; font-size:14px; cursor:pointer; margin-bottom:8px; font-famil
 <aside id="statusPanel">
   <div class="sp-head">
     <div class="avatar">✦</div>
-    <b style="font-size:17px">Muse</b>
+    <b style="font-size:17px">テスト中AI</b>
     <div style="color:var(--sub);font-size:12.5px">パーソナルAIエージェント</div>
   </div>
   <div class="tabs">
@@ -392,7 +392,7 @@ padding:11px 14px; font-size:14px; cursor:pointer; margin-bottom:8px; font-famil
     <b style="font-size:16px">チャット</b>
     <button id="btnNewChat" class="dbtn" style="margin-top:12px">＋ 新しいサイドチャット</button>
     <div id="chatList"></div>
-    <p style="color:var(--sub);font-size:12px;line-height:1.8">会話履歴はチャットごとに分かれます。名前・メモリ・学習・TODOは全チャット共通です（本物のMuseと同じ考え方）。</p>
+    <p style="color:var(--sub);font-size:12px;line-height:1.8">会話履歴はチャットごとに分かれます。名前・メモリ・学習・TODOは全チャット共通です。</p>
   </div>
 </aside>
 
@@ -463,7 +463,7 @@ padding:11px 14px; font-size:14px; cursor:pointer; margin-bottom:8px; font-famil
 <script>
 "use strict";
 /* ============================================================
-Muse ― パーソナルAIエージェント
+テスト中AI ― 実験中の会話AI
 構成: 意図判定エンジン + 知識ベース + 計算 + メモリ
 + マルコフ生成（候補採点つき / 自分の生成文は再学習しない）
 ============================================================ */
@@ -1914,12 +1914,12 @@ const DIALOGUE_PAIRS = [
 ["元気","とても元気です。あなたは元気ですか。"],
 ["元気ですか","とても元気です。あなたは元気ですか。"],
 ["好きな食べ物は何","私は食べられませんが、話を聞くのは大好きです。炊きたてのご飯と味噌汁の組み合わせは、聞くだけで幸せな気分になります。"],
-["あなたの名前は","私はMuseです。名前を呼んでもらえると嬉しいです。あなたの名前も教えてください。"],
-["名前は何","私はMuseです。名前を呼んでもらえると嬉しいです。あなたの名前も教えてください。"],
+["あなたの名前は","私はテスト中AIです。名前を呼んでもらえると嬉しいです。あなたの名前も教えてください。"],
+["名前は何","私はテスト中AIです。名前を呼んでもらえると嬉しいです。あなたの名前も教えてください。"],
 ["何ができる","計算、質問への回答、言葉の意味、物語や歌や絵の作成、ゲーム（じゃんけん・しりとり・クイズ）、おみくじ、翻訳のまねごとまで、いろいろできます。「AIとは？」「123×45は？」のように試してみてください。"],
 ["何ができますか","計算、質問への回答、言葉の意味、物語や歌や絵の作成、ゲーム（じゃんけん・しりとり・クイズ）、おみくじ、翻訳のまねごとまで、いろいろできます。「AIとは？」「123×45は？」のように試してみてください。"],
-["誰","私はMuseです。Metaが作ったパーソナルAIエージェントで、会話しながら言葉や知識を覚えて育ちます。"],
-["あなたは誰","私はMuseです。Metaが作ったパーソナルAIエージェントで、会話しながら言葉や知識を覚えて育ちます。"],
+["誰","私はテスト中AIです。けーが作っている実験中のAIで、会話しながら言葉や知識を覚えて育ちます。"],
+["あなたは誰","私はテスト中AIです。けーが作っている実験中のAIで、会話しながら言葉や知識を覚えて育ちます。"],
 ["そうだね","うんうん。話を続けましょう。"],
 ["なるほど","うんうん。話を続けましょう。"],
 ["わかった","よかったです。他にも何かありますか。"],
@@ -2785,9 +2785,9 @@ if(state.history.filter(h=>h.who === "user").length <= 1) state.mem = {};
 extractEpisode(input);
 const briefM = input.match(/^(短く答えて|一言で答えて|簡潔に答えて|短く|一言で)[：:、]?\s*(.+)$/);
 if(briefM && briefM[2]){ const innerAns = respond(briefM[2]); const f1 = innerAns.split("。")[0]; return (f1 ? f1 + "。" : innerAns).slice(0, 90); }
-/* 自分の名前を聞かれたら必ずMuseと答える（言い回しが変わっても外さない） */
+/* 自分の名前を聞かれたら必ずテスト中AIと答える（言い回しが変わっても外さない） */
 if(/^(?:あなたの|君の|きみの|お前の|あんたの|おまえの)?(?:お名前|名前)(?:は|って|を)?(?:何|なに|何て言うの|教えて)?[？?]?$/.test(t)){
-return "私はMuseです。名前を呼んでもらえると嬉しいです。あなたの名前も教えてください。";
+return "私はテスト中AIです。名前を呼んでもらえると嬉しいです。あなたの名前も教えてください。";
 }
 /* ---------- 第48弾：疑問・確認の短い文（本当？／なんで？／大丈夫？など） ----------
    知識を聞く「質問」ではなく、驚き・確認・聞き返しの「疑問」は、知識検索に回さず会話として返す。
@@ -2970,13 +2970,13 @@ state.shiritori.active = false; saveState();
 
 /* ---------- 自己紹介・能力・正体への回答（第34ラウンド） ---------- */
 if(/自己紹介/.test(t)){
-return "自己紹介します。私はMuseです。Metaが作ったパーソナルAIエージェントで、あなたの毎日を手伝うためにいます。計算や知識の説明、日英の翻訳、クイズやなぞなぞなどの遊びができて、会話しながら言葉や文章を覚えて育ちます。あなたの名前や覚えてほしいことは「覚えて：」で登録できます。よろしくお願いします。";
+return "自己紹介します。私はテスト中AIです。けーが作っている実験中のAIで、あなたの毎日を手伝うためにいます。計算や知識の説明、日英の翻訳、クイズやなぞなぞなどの遊びができて、会話しながら言葉や文章を覚えて育ちます。あなたの名前や覚えてほしいことは「覚えて：」で登録できます。よろしくお願いします。";
 }
 if(/何ができる|できることを|何が得意|何ができ/.test(t)){
 return "私にできることは、たとえばこんなことです。\n・計算（四則計算、割合、割り勘、買い物の合計、単位の変換）\n・知識の質問に答える（知らないことは正直に「知らない」と言います）\n・日英の翻訳（ミニ辞書）\n・遊び（クイズ大会、数当て、なぞなぞ、しりとり、じゃんけん）\n・メモリ（「覚えて：誕生日 は 5月3日」のように覚える）\n・TODO管理、文章の学習と生成\n気になるものを言ってみてください。";
 }
 if(/(あなた|君|きみ|お前|あんた)は(誰|何者|何なの|何)/.test(t) || /^誰[？?]?$/.test(t)){
-return "私はMuseです。人間ではなく、Metaが作ったパーソナルAIエージェントです。計算、知識の説明、遊び、会話の学習が得意です。";
+return "私はテスト中AIです。人間ではなく、けーが作っている実験中のAIです。計算、知識の説明、遊び、会話の学習が得意です。";
 }
 
 /* ---------- なぞなぞに「答える」（第34ラウンド） ---------- */
@@ -4075,7 +4075,7 @@ function limitChallengeText(){
 return "いいですね、一緒に限界へ挑戦しましょう。今の私たちにちょうどいい挑戦はこの3つです。\n\n" +
 "挑戦1：翻訳精度10,000件を並列版で完走させ、制度率の最終値を出す。\n" +
 "挑戦2：『80億分の1』を、最後まで遊べる作品として完成させる。\n" +
-"挑戦3：このMuseと100ターン会話して、文脈が切れる回数をゼロに近づける（切れたらその場で直す）。\n\n" +
+"挑戦3：このテスト中AIと100ターン会話して、文脈が切れる回数をゼロに近づける（切れたらその場で直す）。\n\n" +
 "どれから行きますか。「挑戦1」のように言ってくれたら、段取りを出します。";
 }
 
@@ -4192,7 +4192,7 @@ $("btnExport").addEventListener("click", ()=>{
 const data = JSON.stringify({learned:state.learned, customQA:state.customQA, memory:state.memory, profile:state.profile}, null, 2);
 const a = document.createElement("a");
 a.href = URL.createObjectURL(new Blob([data], {type:"application/json"}));
-a.download = "muse-strongest-backup.json"; a.click();
+a.download = "test-ai-backup.json"; a.click();
 setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
 });
 $("btnImport").addEventListener("click", ()=>$("fileImport").click());
@@ -4222,7 +4222,7 @@ if(!confirm("学習データと履歴をすべて消します。よろしいで�
 state = { history:[], learned:[], customQA:{}, memory:{}, profile:{name:""}, turns:0, learn:true, typeFx:true};
 saveState(); refreshStats();
 $("wrap").innerHTML = "";
-addMsg("すべてリセットしました。はじめまして、私はMuseです。", "ai", false);
+addMsg("すべてリセットしました。はじめまして、私はテスト中AIです。", "ai", false);
 });
 inp.focus();
 try{ initV3(); }catch(e){}
@@ -4233,7 +4233,7 @@ try{ initV7(); }catch(e){}
 try{ initV9(); }catch(e){}
 try{ initV10(); }catch(e){}
 }
-/* ---------- Muse風UI：ビュー切替・ステータスパネル・各ビュー描画 ---------- */
+/* ---------- テスト中AI風UI：ビュー切替・ステータスパネル・各ビュー描画 ---------- */
 function switchView(name){
   const views = ["chat","search","feed","ideas","goals","library","draw","calc","clock","notes"];
   for(const v of views){
@@ -4289,7 +4289,7 @@ function renderGoals(){
   const goals = [
     {t:"Scratch『翻訳精度』並列版で完走", p:75, x:"リスト10,000件への拡張は完了。並列版の作成と検証も完了。残りは読み込みと完走の実測。"},
     {t:"『80億分の1』Scratch再現", p:60, x:"データと素材は全てそろい、プロジェクトに埋め込み済み。残りはメインコード実装とボタンUI。"},
-    {t:"Muse（このHTML）を育てる", p:45, x:"文脈読み・けー専用アイデア・本物のMuseと同じUIまで実装中。クイズ大会やTODO管理も追加予定。限界はまだ先。"}
+    {t:"テスト中AI（このHTML）を育てる", p:45, x:"文脈読み・けー専用アイデア・UIまで実装中。クイズ大会やTODO管理も追加予定。限界はまだ先。"}
   ];
   $("goalList").innerHTML = goals.map(g=>
     '<div class="card"><b class="t">🎯 ' + g.t + '</b><div class="bar"><i style="width:' + g.p + '%"></i></div><div class="meta">進み具合 ' + g.p + '%</div><p>' + g.x + '</p></div>'
@@ -4297,7 +4297,7 @@ function renderGoals(){
 }
 function renderLibrary(){
   const files = [
-    {t:"muse-strongest-ai.html", x:"このMuse本体。単体HTMLで動き、学習はブラウザ内に保存されます。", m:"AI ・ HTML"},
+    {t:"strongest-ai", x:"このテスト中AI本体。このページで動き、学習はブラウザ内に保存されます。", m:"AI ・ HTML"},
     {t:"kotonoha-ai-fixed.html", x:"「ことのは ― 育てる会話AI」の修正版。崩れた文を0にした版。", m:"AI ・ HTML"},
     {t:"kotonoha-ai.html", x:"「ことのは」オリジナル版。マルコフ連鎖＋localStorage学習の自己完結型チャット。", m:"AI ・ HTML"},
     {t:"1in8b_data.sb3", x:"『80億分の1』全42リスト（7,281件）入りScratchプロジェクト。", m:"Scratch"},
@@ -4311,7 +4311,7 @@ function renderSearch(q){
   if(!q){ box.innerHTML = '<p class="lead">キーワードを入れると、このAIとの会話から探します。</p>'; return; }
   const allMsgs = []; for(const cid in state.chats){ for(const h of state.chats[cid].history) allMsgs.push({who:h.who, text:h.text, chat:state.chats[cid].title}); } const hits = allMsgs.filter(h=>h.text.includes(q)).slice(-20).reverse();
   if(!hits.length){ box.innerHTML = '<p class="lead">「' + q + '」は見つかりませんでした。</p>'; return; }
-  box.innerHTML = hits.map(h=>'<div class="card hit"><div class="meta">' + (h.who==="ai" ? "✦ Muse" : "あなた") + " ・ " + (h.chat||"") + '</div><p>' + h.text.replace(/</g,"&lt;").slice(0,140) + '</p></div>').join("");
+  box.innerHTML = hits.map(h=>'<div class="card hit"><div class="meta">' + (h.who==="ai" ? "✦ テスト中AI" : "あなた") + " ・ " + (h.chat||"") + '</div><p>' + h.text.replace(/</g,"&lt;").slice(0,140) + '</p></div>').join("");
 }
 function renderSp(tab){
   const body = $("spBody");
@@ -4325,7 +4325,7 @@ function renderSp(tab){
   } else if(tab==="upcoming"){
     body.innerHTML = '<div class="rowline">📘 『翻訳精度』並列版の読み込みと完走チェック ― 未完了</div><div class="rowline">🎲 『80億分の1』メインコード実装 ― 次の工程</div><div class="rowline">🌱 「ことのは」修正版の最終確認 ― 未完了</div>';
   } else {
-    body.innerHTML = '<div class="rowline">名前：Muse</div><div class="rowline">役割：パーソナルAIエージェント</div><div class="rowline">あなた：' + (state.profile.name || "けー") + 'さん</div><div class="rowline">実体：このページの中で動くAI。外部通信なし。</div>';
+    body.innerHTML = '<div class="rowline">名前：テスト中AI</div><div class="rowline">役割：テスト中の会話AI</div><div class="rowline">あなた：' + (state.profile.name || "けー") + 'さん</div><div class="rowline">実体：このページの中で動くAI。外部通信なし。</div>';
   }
 }
 function initV3(){
@@ -4367,10 +4367,10 @@ function initV4(){
   if(tv){ tv.checked = !!state.voice; tv.addEventListener("change", e=>{ state.voice = e.target.checked; saveState(); }); }
   const bec = $("btnExportChat");
   if(bec) bec.addEventListener("click", ()=>{
-    const txt = state.history.map(h=>(h.who==="ai" ? "Muse：" : "あなた：") + h.text).join("\n\n");
+    const txt = state.history.map(h=>(h.who==="ai" ? "テスト中AI：" : "あなた：") + h.text).join("\n\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([txt], {type:"text/plain"}));
-    a.download = "muse-chat-history.txt"; a.click();
+    a.download = "test-ai-chat-history.txt"; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
   });
   document.addEventListener("keydown", e=>{
@@ -4389,7 +4389,7 @@ function initV4(){
 
 
 /* ---------- チャット切替（メイン／サイドチャット） ---------- */
-const HERO_HTML = '<div class="hero" id="hero"><div class="big">✦</div><h1>こんにちは、私はMuseです</h1><p>Built around your whole life ― あなたの毎日をまるごと支える、パーソナルAIエージェント。<br>計算・知識・遊びに加えて、左の💡からは「けー専用アイデア」も出せます。</p></div>';
+const HERO_HTML = '<div class="hero" id="hero"><div class="big">✦</div><h1>こんにちは、私はテスト中AIです</h1><p>けーが作っている、テスト中の会話AIです。<br>計算・知識・遊びに加えて、左の💡からは「けー専用アイデア」も出せます。</p></div>';
 function renderChatMessages(){
   const wrap = $("wrap");
   wrap.innerHTML = "";
@@ -4646,7 +4646,7 @@ function initV6(){
     $("btnClearCanvas").addEventListener("click", ()=>ctx2.clearRect(0,0,cv.width,cv.height));
     $("btnSaveCanvas").addEventListener("click", ()=>{
       const a = document.createElement("a");
-      a.href = cv.toDataURL("image/png"); a.download = "muse-oekaki.png"; a.click();
+      a.href = cv.toDataURL("image/png"); a.download = "test-ai-oekaki.png"; a.click();
     });
   }
   /* 電卓 */
